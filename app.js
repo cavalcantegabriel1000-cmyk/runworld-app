@@ -1658,7 +1658,14 @@ restaurarAtividadeEmAndamento();
     if (usuarioAtual && typeof window.inicializarNotificacoes === "function") {
         window.inicializarNotificacoes(usuarioAtual.id);
     }
-
+// Inicializa as notificações Push do Android.
+if (
+    usuarioAtual &&
+        window.RunWorldPush &&
+            typeof window.RunWorldPush.iniciar === "function"
+            ) {
+                await window.RunWorldPush.iniciar();
+                }
     atualizarInformacoesAtividade();
     atualizarEstatisticasPerfil();
 

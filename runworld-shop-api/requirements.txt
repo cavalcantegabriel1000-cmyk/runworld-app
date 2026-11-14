@@ -4,3 +4,4 @@ uvicorn[standard]
 supabase
 httpx
 pydantic
+firebase-admin

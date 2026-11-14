@@ -4,7 +4,12 @@ import logging
 from datetime import datetime, timezone
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import (
+    FastAPI,
+    HTTPException,
+    Query,
+    Header,
+)
 from fastapi.middleware.cors import CORSMiddleware
 
 from mercadolivre import (
@@ -12,17 +17,24 @@ from mercadolivre import (
     buscar_categoria,
     CATEGORIAS,
 )
+
 from supabase_db import salvar_produtos
+from push_fcm import (
+    validar_segredo,
+    enviar_push_para_usuario,
+)
 
 
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("runworld-shop")
+logger = logging.getLogger("runworld-api")
+
 
 app = FastAPI(
     title="RunWorld Shop API",
-    description="Produtos e promoções do RunWorld",
-    version="1.2.1",
+    description="Produtos, promoções e notificações do RunWorld",
+    version="1.3.0",
 )
+
 
 origins = [
     item.strip()
@@ -32,21 +44,30 @@ origins = [
     if item.strip()
 ]
 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_headers=[
+        "Content-Type",
+        "Authorization",
+        "x-runworld-push-secret",
+    ],
 )
 
+
+# =====================================================
+# ROTAS PRINCIPAIS
+# =====================================================
 
 @app.get("/")
 def home():
     return {
         "app": "RunWorld Shop API",
         "status": "online",
-        "version": "1.2.1",
+        "version": "1.3.0",
     }
 
 
@@ -57,6 +78,10 @@ def health():
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
+
+# =====================================================
+# RUNWORLD SHOP
+# =====================================================
 
 @app.get("/products")
 async def list_products(
@@ -98,22 +123,16 @@ async def list_products(
             "total": len(items),
             "source": "mercadolivre",
             "saved_to_database": saved,
-            "updated_at": datetime.now(
-                timezone.utc
-            ).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat(),
         }
 
     except HTTPException:
         raise
 
     except httpx.HTTPStatusError as exc:
-        status = exc.response.status_code
-        resposta = exc.response.text[:500]
-
         logger.error(
-            "Fonte de produtos respondeu HTTP %s. Resposta: %s",
-            status,
-            resposta,
+            "Erro HTTP na consulta de produtos: %s",
+            exc.response.status_code,
         )
 
         raise HTTPException(
@@ -121,28 +140,21 @@ async def list_products(
             detail="A fonte de produtos recusou ou não concluiu a consulta.",
         ) from exc
 
-    except httpx.RequestError as exc:
+    except (httpx.RequestError, ValueError) as exc:
         logger.exception(
-            "Falha de conexão com a fonte de produtos: %s",
+            "Erro ao consultar produtos: %s",
             type(exc).__name__,
         )
 
         raise HTTPException(
             status_code=502,
-            detail="Não foi possível conectar à fonte de produtos.",
+            detail="Não foi possível consultar os produtos agora.",
         ) from exc
 
-    except ValueError as exc:
-        logger.exception(
-            "Erro ao interpretar os dados dos produtos: %s",
-            str(exc)[:300],
-        )
 
-        raise HTTPException(
-            status_code=502,
-            detail="A resposta da fonte de produtos é inválida.",
-        ) from exc
-
+# =====================================================
+# VERIFICAÇÃO DE PREÇOS
+# =====================================================
 
 @app.post("/price-check")
 def check_price(data: dict):
@@ -181,4 +193,89 @@ def check_price(data: dict):
             else "Nenhuma queda de preço detectada."
         ),
     }
-    
+
+
+# =====================================================
+# NOTIFICAÇÕES PUSH — FIREBASE
+# Recebe eventos INSERT do Supabase.
+# =====================================================
+
+@app.post("/push/webhook")
+def receber_webhook_push(
+    payload: dict,
+    x_runworld_push_secret: str = Header(
+        default="",
+        alias="x-runworld-push-secret",
+    ),
+):
+    # Verifica o segredo privado do servidor.
+    if not validar_segredo(x_runworld_push_secret):
+        raise HTTPException(
+            status_code=401,
+            detail="Acesso não autorizado.",
+        )
+
+    # Confere se o evento veio da tabela esperada.
+    if (
+        payload.get("type") != "INSERT"
+        or payload.get("table") != "notificacoes"
+        or payload.get("schema") != "public"
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Evento de notificação inválido.",
+        )
+
+    registro = payload.get("record")
+
+    if not isinstance(registro, dict):
+        raise HTTPException(
+            status_code=400,
+            detail="Registro da notificação ausente.",
+        )
+
+    usuario_id = registro.get("usuario_id")
+    titulo = registro.get("titulo")
+    mensagem = registro.get("mensagem")
+    notificacao_id = registro.get("id")
+    tipo = registro.get("tipo")
+
+    if not all(
+        isinstance(valor, str) and valor.strip()
+        for valor in (usuario_id, titulo, mensagem)
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Dados obrigatórios da notificação inválidos.",
+        )
+
+    if len(titulo) > 150 or len(mensagem) > 1000:
+        raise HTTPException(
+            status_code=422,
+            detail="O título ou a mensagem ultrapassou o limite permitido.",
+        )
+
+    try:
+        resultado = enviar_push_para_usuario(
+            usuario_id=usuario_id,
+            titulo=titulo,
+            mensagem=mensagem,
+            notificacao_id=notificacao_id,
+            tipo=tipo,
+        )
+
+        return {
+            "status": "processado",
+            "resultado": resultado,
+        }
+
+    except Exception as exc:
+        logger.exception(
+            "Erro ao enviar notificação Push: %s",
+            type(exc).__name__,
+        )
+
+        raise HTTPException(
+            status_code=502,
+            detail="Não foi possível processar o envio da notificação.",
+        ) from exc
