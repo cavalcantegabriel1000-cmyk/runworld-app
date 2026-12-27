@@ -156,11 +156,14 @@ async function verificarSessao() {
 }
 /* ===================== REGISTRO DO TOKEN PUSH ===================== */
 
-async function salvarTokenPush(token) {
+async function salvarTokenPush(token, plataforma) {
     const supabase = window.supabaseClient;
+    const plataformaValida = ["android", "ios"].includes(
+        String(plataforma || "").toLowerCase()
+    );
 
-    if (!supabase || !usuarioAtual || !token) {
-        console.warn("RunWorld Push: dados insuficientes para salvar o token.");
+    if (!supabase || !usuarioAtual || !token || !plataformaValida) {
+        console.warn("RunWorld Push: dados insuficientes ou plataforma inválida.");
         return;
     }
 
@@ -170,7 +173,7 @@ async function salvarTokenPush(token) {
             .upsert({
                 usuario_id: usuarioAtual.id,
                 token: token,
-                plataforma: "android",
+                plataforma: String(plataforma).toLowerCase(),
                 atualizado_em: new Date().toISOString()
             }, {
                 onConflict: "token"
@@ -178,7 +181,7 @@ async function salvarTokenPush(token) {
 
         if (error) throw error;
 
-        console.log("RunWorld Push: token salvo no Supabase.");
+        console.log("RunWorld Push: token salvo no Supabase para", plataforma);
         mostrarAviso("Notificações do RunWorld configuradas!");
 
     } catch (erro) {
@@ -186,12 +189,13 @@ async function salvarTokenPush(token) {
     }
 }
 
-/* Recebe o token enviado pelo módulo Firebase/Capacitor. */
+/* Recebe o token e a plataforma enviados pelo módulo Capacitor. */
 window.addEventListener("runworld:push-token", evento => {
     const token = evento.detail?.token;
+    const plataforma = evento.detail?.platform;
 
-    if (token) {
-        salvarTokenPush(token);
+    if (token && plataforma) {
+        salvarTokenPush(token, plataforma);
     }
 });
 /* ===================== PERFIL ===================== */
@@ -1658,14 +1662,6 @@ restaurarAtividadeEmAndamento();
     if (usuarioAtual && typeof window.inicializarNotificacoes === "function") {
         window.inicializarNotificacoes(usuarioAtual.id);
     }
-// Inicializa as notificações Push do Android.
-if (
-    usuarioAtual &&
-        window.RunWorldPush &&
-            typeof window.RunWorldPush.iniciar === "function"
-            ) {
-                await window.RunWorldPush.iniciar();
-                }
     atualizarInformacoesAtividade();
     atualizarEstatisticasPerfil();
 
