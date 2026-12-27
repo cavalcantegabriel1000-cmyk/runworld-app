@@ -19,7 +19,8 @@ import { PushNotifications } from "@capacitor/push-notifications";
                                                                                         window.dispatchEvent(
                                                                                                             new CustomEvent("runworld:push-token", {
                                                                                                                                     detail: {
-                                                                                                                                                                token: token.value
+                                                                                                                                                                token: token.value,
+                                                                                                                                                                platform: Capacitor.getPlatform()
                                                                                                                                                                                         }
                                                                                                                                                                                                             })
                                                                                                                                                                                                                             );
