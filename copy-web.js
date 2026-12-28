@@ -26,6 +26,7 @@ const arquivosPermitidos = [
     "login.html",
     "manifest.json",
     "notificacoes.js",
+    "mensagens-rapidas.js",
     "recuperar-senha.html",
     "redefinir-senha.html",
     "service-worker.js",
