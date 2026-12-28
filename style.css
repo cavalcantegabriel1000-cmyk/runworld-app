@@ -485,3 +485,67 @@ body.tema-claro #abrirShopMenu small {
     color: #00e676 !important;
     stroke: #00e676 !important;
 }
+
+
+/* Mensagens rápidas do painel de corredores online */
+.mensagem-rapida-controles {
+  display: flex;
+  gap: 7px;
+  width: 100%;
+  margin-top: 9px;
+}
+.mensagem-rapida-seletor {
+  min-width: 0;
+  flex: 1;
+  padding: 9px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: #0b100d;
+  color: var(--texto);
+  font-size: 12px;
+}
+.mensagem-rapida-enviar {
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 13px;
+  background: var(--verde);
+  color: #06210f;
+  font-size: 12px;
+  font-weight: 800;
+}
+.mensagem-rapida-enviar:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+.mensagens-rapidas-area {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--borda);
+}
+.mensagens-rapidas-area > strong {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 13px;
+}
+.mensagem-rapida-item {
+  padding: 10px 11px;
+  margin-top: 7px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: #0b100d;
+}
+.mensagem-rapida-item small,
+.mensagem-rapida-item time {
+  display: block;
+  color: var(--suave);
+  font-size: 10px;
+}
+.mensagem-rapida-item p {
+  margin: 5px 0;
+  font-size: 13px;
+}
+.mensagens-rapidas-vazio {
+  color: var(--suave);
+  font-size: 12px;
+  line-height: 1.5;
+}
