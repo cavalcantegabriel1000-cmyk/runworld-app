@@ -5,7 +5,7 @@
  * O aplicativo nativo Capacitor não depende deste arquivo.
  */
 
-const CACHE_NAME = "runworld-static-v7";
+const CACHE_NAME = "runworld-static-v8";
 
 const ARQUIVOS = [
     "./",
@@ -21,6 +21,7 @@ const ARQUIVOS = [
     "./app.js",
     "./config.js",
     "./notificacoes.js",
+    "./mensagens-rapidas.js",
     "./shop.js",
     "./shop.css",
     "./login.css",
