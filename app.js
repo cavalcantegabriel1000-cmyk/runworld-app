@@ -35,6 +35,7 @@ let camadaEdificiosAtiva = false;
 let usuarioAtual = null;
 let perfilAtual = null;
 let canalPresenca = null;
+let intervaloPresenca = null;
 let marcadoresCorredores = {};
 let historicoSincronizado = false;
 let telaAnterior = "telaMapa";
@@ -718,16 +719,24 @@ function restaurarAtividadeEmAndamento() {
     mostrarAviso("Atividade recuperada. Confira se o GPS voltou a registrar o percurso.");
 }
 
-// Guarda o estado antes de o navegador ocultar ou descarregar a página.
+// Mantém o estado da atividade e pausa a presença quando o app fica oculto.
 document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
         salvarEstadoAtividadeEmAndamento();
-    } else if (atividadeIniciada && inicioAtividade) {
-        // O intervalo pode ser suspenso pelo Android; o relógio real recupera o tempo perdido.
-        tempoSegundos = Math.max(0, Math.floor((Date.now() - inicioAtividade) / 1000));
-        atualizarInformacoesAtividade();
-        salvarEstadoAtividadeEmAndamento();
-        if (navigator.geolocation && watchId === null) iniciarRastreamentoGPS();
+        if (canalPresenca) {
+            canalPresenca.untrack().catch(erro =>
+                console.warn("Não foi possível pausar a presença:", erro)
+            );
+        }
+    } else {
+        if (atividadeIniciada && inicioAtividade) {
+            // O intervalo pode ser suspenso pelo Android; o relógio real recupera o tempo perdido.
+            tempoSegundos = Math.max(0, Math.floor((Date.now() - inicioAtividade) / 1000));
+            atualizarInformacoesAtividade();
+            salvarEstadoAtividadeEmAndamento();
+            if (navigator.geolocation && watchId === null) iniciarRastreamentoGPS();
+        }
+        publicarPresenca();
     }
 });
 window.addEventListener("pageshow", () => {
@@ -737,8 +746,12 @@ window.addEventListener("pageshow", () => {
         salvarEstadoAtividadeEmAndamento();
         if (navigator.geolocation && watchId === null) iniciarRastreamentoGPS();
     }
+    publicarPresenca();
 });
-window.addEventListener("pagehide", salvarEstadoAtividadeEmAndamento);
+window.addEventListener("pagehide", () => {
+    salvarEstadoAtividadeEmAndamento();
+    if (canalPresenca) canalPresenca.untrack().catch(() => {});
+});
 
 function configurarTiposAtividade() {
     document.querySelectorAll(".atividade").forEach(botao => {
@@ -835,10 +848,8 @@ async function pararAtividade() {
         mostrarAviso("Atividade encerrada. Percurso curto demais para salvar.");
     }
 
-    if (canalPresenca) {
-        try { await canalPresenca.untrack(); }
-        catch (erro) { console.warn(erro); }
-    }
+    // Continua online no app, mas remove a localização do mapa ao encerrar a atividade.
+    await publicarPresenca();
 
     apagarEstadoAtividadeEmAndamento();
     atualizarInformacoesAtividade();
@@ -1369,25 +1380,47 @@ async function configurarPresenca() {
         canalPresenca
             .on("presence", { event: "sync" }, atualizarCorredoresOnline)
             .subscribe(status => {
-                if (status === "SUBSCRIBED") console.log("Presença RunWorld conectada.");
+                if (status === "SUBSCRIBED") {
+                    console.log("Presença RunWorld conectada.");
+                    publicarPresenca();
+                    clearInterval(intervaloPresenca);
+                    intervaloPresenca = setInterval(() => {
+                        if (document.visibilityState !== "hidden") publicarPresenca();
+                    }, 60000);
+                }
             });
     } catch (erro) {
         console.error("Erro na presença:", erro);
     }
 }
 
-async function publicarPresenca(coords) {
-    if (!canalPresenca || !atividadeIniciada) return;
+async function publicarPresenca(coords = null) {
+    if (!canalPresenca || !usuarioAtual || document.visibilityState === "hidden") return;
 
     try {
-        await canalPresenca.track({
-            usuario_id: usuarioAtual?.id,
+        const localizacao = atividadeIniciada
+            ? (coords || ultimaPosicao)
+            : null;
+
+        const dados = {
+            usuario_id: usuarioAtual.id,
             nome: perfilAtual?.nome || "Corredor",
-            lat: Math.round(coords.lat * 1000) / 1000,
-            lng: Math.round(coords.lng * 1000) / 1000,
-            atividade: atividadeAtual,
+            atividade: atividadeIniciada ? atividadeAtual : null,
+            online: true,
             atualizado_em: new Date().toISOString()
-        });
+        };
+
+        // Coordenadas aproximadas só são compartilhadas durante uma atividade GPS ativa.
+        if (
+            localizacao &&
+            Number.isFinite(Number(localizacao.lat)) &&
+            Number.isFinite(Number(localizacao.lng))
+        ) {
+            dados.lat = Math.round(Number(localizacao.lat) * 1000) / 1000;
+            dados.lng = Math.round(Number(localizacao.lng) * 1000) / 1000;
+        }
+
+        await canalPresenca.track(dados);
     } catch (erro) {
         console.warn("Erro ao publicar presença:", erro);
     }
@@ -1403,25 +1436,38 @@ function atualizarCorredoresOnline() {
         if (id === usuarioAtual?.id) return;
 
         const pessoa = presencas?.[presencas.length - 1];
-        if (!pessoa || typeof pessoa.lat !== "number" || typeof pessoa.lng !== "number") return;
+        if (!pessoa || pessoa.online === false) return;
+
         const atualizado = Date.parse(pessoa.atualizado_em || "");
-        if (!Number.isFinite(atualizado) || Date.now() - atualizado > 180000) return;
+        if (!Number.isFinite(atualizado) || Date.now() - atualizado > 300000) return;
 
         idsVisiveis.add(id);
-        const latlng = [pessoa.lat, pessoa.lng];
 
-        if (!marcadoresCorredores[id]) {
-            marcadoresCorredores[id] = L.circleMarker(latlng, {
-                radius: 7,
-                color: "#fff",
-                weight: 2,
-                fillColor: "#36e27b",
-                fillOpacity: 1
-            }).addTo(mapa);
+        const temLocalizacao =
+            typeof pessoa.lat === "number" &&
+            typeof pessoa.lng === "number";
 
-            marcadoresCorredores[id].bindPopup((pessoa.nome || "Corredor online") + " — localização aproximada");
-        } else {
-            marcadoresCorredores[id].setLatLng(latlng);
+        if (temLocalizacao) {
+            const latlng = [pessoa.lat, pessoa.lng];
+
+            if (!marcadoresCorredores[id]) {
+                marcadoresCorredores[id] = L.circleMarker(latlng, {
+                    radius: 7,
+                    color: "#fff",
+                    weight: 2,
+                    fillColor: "#36e27b",
+                    fillOpacity: 1
+                }).addTo(mapa);
+
+                marcadoresCorredores[id].bindPopup(
+                    (pessoa.nome || "Corredor online") + " — localização aproximada compartilhada durante atividade"
+                );
+            } else {
+                marcadoresCorredores[id].setLatLng(latlng);
+            }
+        } else if (marcadoresCorredores[id]) {
+            mapa.removeLayer(marcadoresCorredores[id]);
+            delete marcadoresCorredores[id];
         }
     });
 
@@ -1435,22 +1481,30 @@ function atualizarCorredoresOnline() {
     const lista = elemento("listaCorredoresOnline");
     if (lista) {
         lista.replaceChildren();
+
         if (idsVisiveis.size === 0) {
             const vazio = document.createElement("div");
             vazio.className = "estado-vazio";
-            vazio.textContent = "Nenhum corredor compartilhando a localização agora.";
+            vazio.textContent = "Nenhum corredor online agora.";
             lista.appendChild(vazio);
         } else {
-            Object.entries(canalPresenca.presenceState()).forEach(([id, presencas]) => {
+            Object.entries(estado).forEach(([id, presencas]) => {
                 if (!idsVisiveis.has(id)) return;
+
                 const pessoa = presencas?.[presencas.length - 1];
                 if (!pessoa) return;
+
                 const item = document.createElement("div");
                 item.className = "item-ranking";
+
                 const nome = document.createElement("strong");
                 nome.textContent = pessoa.nome || "Corredor online";
+
                 const atividade = document.createElement("span");
-                atividade.textContent = pessoa.atividade || "Ativo";
+                atividade.textContent = pessoa.atividade
+                    ? "Em atividade: " + pessoa.atividade
+                    : "Online";
+
                 item.append(nome, atividade);
 
                 // Mensagem rápida: usa somente as frases permitidas pela tabela.
@@ -1490,8 +1544,13 @@ function atualizarCorredoresOnline() {
                 lista.appendChild(item);
             });
         }
+
         const resumo = lista.closest(".painel-online")?.querySelector(".online-resumo");
-        if (resumo) resumo.textContent = idsVisiveis.size === 1 ? "1 corredor online" : `${idsVisiveis.size} corredores online`;
+        if (resumo) {
+            resumo.textContent = idsVisiveis.size === 1
+                ? "1 corredor online"
+                : `${idsVisiveis.size} corredores online`;
+        }
     }
 }
 
@@ -1578,7 +1637,9 @@ async function sairDaConta() {
 
     } finally {
 
-        // Encerra os canais Realtime das notificações e mensagens.
+        // Encerra os canais Realtime das notificações, mensagens e presença.
+        clearInterval(intervaloPresenca);
+        intervaloPresenca = null;
         try {
             if (window.RunWorldNotificacoes?.encerrar) {
                 await window.RunWorldNotificacoes.encerrar();
