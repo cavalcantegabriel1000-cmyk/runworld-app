@@ -1452,6 +1452,41 @@ function atualizarCorredoresOnline() {
                 const atividade = document.createElement("span");
                 atividade.textContent = pessoa.atividade || "Ativo";
                 item.append(nome, atividade);
+
+                // Mensagem rápida: usa somente as frases permitidas pela tabela.
+                if (window.RunWorldMensagens?.enviarRapida) {
+                    const controles = document.createElement("div");
+                    controles.className = "mensagem-rapida-controles";
+
+                    const seletor = document.createElement("select");
+                    seletor.className = "mensagem-rapida-seletor";
+                    seletor.setAttribute("aria-label", "Escolher mensagem para " + (pessoa.nome || "corredor"));
+
+                    const frases = window.RunWorldMensagens.frases || ["Olá!", "Bom treino!", "Vamos correr!"];
+                    frases.forEach(frase => {
+                        const opcao = document.createElement("option");
+                        opcao.value = frase;
+                        opcao.textContent = frase;
+                        seletor.appendChild(opcao);
+                    });
+
+                    const enviar = document.createElement("button");
+                    enviar.type = "button";
+                    enviar.className = "mensagem-rapida-enviar";
+                    enviar.textContent = "Enviar";
+                    enviar.addEventListener("click", async () => {
+                        enviar.disabled = true;
+                        try {
+                            await window.RunWorldMensagens.enviarRapida(id, seletor.value);
+                        } finally {
+                            enviar.disabled = false;
+                        }
+                    });
+
+                    controles.append(seletor, enviar);
+                    item.appendChild(controles);
+                }
+
                 lista.appendChild(item);
             });
         }
@@ -1543,13 +1578,16 @@ async function sairDaConta() {
 
     } finally {
 
-        // Encerra o canal Realtime das notificações.
+        // Encerra os canais Realtime das notificações e mensagens.
         try {
             if (window.RunWorldNotificacoes?.encerrar) {
                 await window.RunWorldNotificacoes.encerrar();
             }
+            if (window.RunWorldMensagens?.encerrar) {
+                await window.RunWorldMensagens.encerrar();
+            }
         } catch (erro) {
-            console.warn("Erro ao encerrar notificações:", erro);
+            console.warn("Erro ao encerrar canais Realtime:", erro);
         }
 
         // Remove somente a sessão deste projeto neste dispositivo.
@@ -1661,6 +1699,9 @@ if (
 restaurarAtividadeEmAndamento();
     if (usuarioAtual && typeof window.inicializarNotificacoes === "function") {
         window.inicializarNotificacoes(usuarioAtual.id);
+    }
+    if (usuarioAtual && window.RunWorldMensagens?.inicializar) {
+        await window.RunWorldMensagens.inicializar(usuarioAtual.id);
     }
     atualizarInformacoesAtividade();
     atualizarEstatisticasPerfil();
