@@ -1702,6 +1702,8 @@ restaurarAtividadeEmAndamento();
     }
     if (usuarioAtual && window.RunWorldMensagens?.inicializar) {
         await window.RunWorldMensagens.inicializar(usuarioAtual.id);
+        // Atualiza a lista para incluir os controles de envio rápido.
+        atualizarCorredoresOnline();
     }
     atualizarInformacoesAtividade();
     atualizarEstatisticasPerfil();
