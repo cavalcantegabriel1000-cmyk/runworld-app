@@ -549,3 +549,37 @@ body.tema-claro #abrirShopMenu small {
   font-size: 12px;
   line-height: 1.5;
 }
+
+
+/* RUNWORLD PERFORMANCE — identidade verde */
+.performance-conteudo{max-width:760px!important;padding-bottom:42px!important}
+.performance-hero{padding:23px 20px;margin-bottom:16px;border:1px solid #205b39;border-radius:22px;background:radial-gradient(circle at 90% 0%,#0c713b55,transparent 48%),linear-gradient(135deg,#10291b,#0b130e)}
+.performance-eyebrow{color:#66f0a0;font-size:10px;font-weight:900;letter-spacing:1.8px}
+.performance-hero h2{margin:9px 0;font-size:clamp(23px,5vw,32px);line-height:1.12}
+.performance-hero p{margin:0;color:#b6c9bc;font-size:13px;line-height:1.6}
+.performance-secao{margin-top:19px;padding:17px;border:1px solid var(--borda);border-radius:19px;background:var(--painel)}
+.performance-titulo{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:15px}
+.performance-titulo h2{margin:0;font-size:16px}.performance-titulo span{color:var(--suave);font-size:10px}
+.performance-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.performance-kpis article{padding:13px 9px;border:1px solid #263b2d;border-radius:14px;background:#101a13;display:grid;gap:8px}
+.performance-kpis span,.performance-destaque>span{color:#9caf9f;font-size:10px}
+.performance-kpis strong{font-size:clamp(16px,4vw,22px);color:#eaf7ee}
+.performance-destaque{display:grid;gap:5px;margin-top:10px;padding:16px;border-radius:14px;background:#0b2b19;border:1px solid #176b3b}
+.performance-destaque>strong{font-size:28px;color:#72f5a4}.performance-destaque>strong small{font-size:12px}
+.performance-destaque>small{color:#b7d5c1;font-size:11px}
+.performance-barra-linha{display:grid;grid-template-columns:82px minmax(40px,1fr) 48px;align-items:center;gap:9px;margin:12px 0}
+.performance-barra-linha>span{font-size:10px;color:var(--suave)}
+.performance-barra-linha>strong{text-align:right;font-size:12px;color:#72f5a4}
+.performance-trilho{height:8px;border-radius:20px;background:#26352b;overflow:hidden}
+.performance-trilho i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#087c3d,#39ee88)}
+.performance-vazio{padding:17px;border:1px dashed #365342;border-radius:14px}
+.performance-vazio strong{font-size:14px}.performance-vazio p{margin:7px 0 0;color:var(--suave);font-size:12px;line-height:1.5}
+.performance-comparacao{display:grid;gap:10px}
+.performance-comparacao>div{display:grid;gap:5px;padding:14px;border-radius:14px;background:#111b14;border:1px solid #293b2f}
+.performance-comparacao span{color:#a8b8ac;font-size:11px}
+.performance-comparacao strong{font-size:24px;color:#f2fff5}
+.performance-comparacao small{font-size:11px;color:#b0c0b4}
+.performance-comparacao>p{margin:2px 0 0;padding:13px;border-radius:12px;font-size:13px;font-weight:800}
+.performance-melhorou{background:#0c3a20;color:#79f5a7}.performance-atencao{background:#302a16;color:#f0d58a}
+.performance-nota{margin:16px 3px;color:var(--suave);font-size:10px;line-height:1.5}
+@media(max-width:390px){.performance-kpis{gap:5px}.performance-kpis article{padding:10px 6px}.performance-kpis span{font-size:9px}.performance-barra-linha{grid-template-columns:70px minmax(30px,1fr) 43px;gap:6px}}
