@@ -130,6 +130,14 @@
         </span>
       </button>
 
+      <button id="abrirPerformance" class="item-menu" type="button">
+        <i data-lucide="chart-no-axes-combined"></i>
+        <span>
+          <b>RunWorld Performance</b>
+          <small>Acompanhe sua evolução nas corridas</small>
+        </span>
+      </button>
+
       <button id="abrirMissoes" class="item-menu" type="button">
         <i data-lucide="target"></i>
         <span>
@@ -440,6 +448,12 @@
         <i data-lucide="chevron-right"></i>
       </button>
 
+      <button id="abrirPerformancePerfil" class="linha-config" type="button">
+        <i data-lucide="chart-no-axes-combined"></i>
+        <span>Minha evolução — Performance</span>
+        <i data-lucide="chevron-right"></i>
+      </button>
+
       <button id="abrirMissoesPerfil" class="linha-config" type="button">
         <i data-lucide="target"></i>
         <span>Minhas missões</span>
@@ -464,6 +478,39 @@
 
     </div>
 
+  </section>
+
+  <!-- RUNWORLD PERFORMANCE -->
+  <section id="telaPerformance" class="tela tela-interna">
+    <header class="cabecalho-tela">
+      <button id="voltarPerformance" class="icone-btn" aria-label="Voltar" type="button">
+        <i data-lucide="arrow-left"></i>
+      </button>
+      <h1>Performance</h1>
+    </header>
+    <div class="conteudo-tela performance-conteudo">
+      <div class="performance-hero">
+        <span class="performance-eyebrow">SUA EVOLUÇÃO</span>
+        <h2>Supere seus próprios resultados.</h2>
+        <p>Compare seus treinos, acompanhe seu ritmo e veja sua evolução com o tempo.</p>
+      </div>
+      <div id="performanceResumo" class="performance-resumo">
+        <p class="vazio">Carregando suas estatísticas...</p>
+      </div>
+      <section class="performance-secao">
+        <div class="performance-titulo"><h2>Ritmo recente</h2><span>Últimas corridas</span></div>
+        <div id="performanceGrafico" class="performance-grafico">
+          <p class="vazio">Suas corridas aparecerão aqui.</p>
+        </div>
+      </section>
+      <section class="performance-secao">
+        <div class="performance-titulo"><h2>Comparação de treinos</h2><span>Mesma distância</span></div>
+        <div id="performanceComparacao">
+          <p class="vazio">Quando houver corridas comparáveis, sua evolução será exibida aqui.</p>
+        </div>
+      </section>
+      <p class="performance-nota">Os cálculos usam apenas atividades salvas na sua conta. Caminhadas e ciclismo ficam separados das corridas.</p>
+    </div>
   </section>
 
   <!-- CONFIGURAÇÕES -->
@@ -613,6 +660,7 @@
 
   <script src="./notificacoes.js"></script>
   <script src="./mensagens-rapidas.js"></script>
+  <script src="./performance.js"></script>
   <script src="./push-notificacoes.js"></script>
   <script src="./app.js"></script>
   <script src="./shop.js"></script>
